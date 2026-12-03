@@ -1,0 +1,42 @@
+name: Kinser Browser release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Restore release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KINSER_KEYSTORE_B64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/kinser-release.jks"
+      - name: Build signed APK
+        env:
+          KINser_KEYSTORE_PATH: ${{ runner.temp }}/kinser-release.jks
+          KINser_STORE_PASSWORD: ${{ secrets.KINSER_STORE_PASSWORD }}
+          KINser_KEY_PASSWORD: ${{ secrets.KINSER_KEY_PASSWORD }}
+        run: gradle :app:assembleRelease
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: app/build/outputs/apk/release/app-release.apk

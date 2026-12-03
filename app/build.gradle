@@ -2,6 +2,18 @@ plugins { id 'com.android.application' }
 
 android { namespace 'com.kinser.browser'; compileSdk 35
     defaultConfig { applicationId 'com.kinser.browser'; minSdk 26; targetSdk 35; versionCode 1; versionName '1.0.0' }
+    signingConfigs {
+        release {
+            def ks = System.getenv('KINser_KEYSTORE_PATH')
+            if (ks != null) {
+                storeFile file(ks)
+                storePassword System.getenv('KINser_STORE_PASSWORD')
+                keyAlias 'kinser-release'
+                keyPassword System.getenv('KINser_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
 }
 
 dependencies { implementation 'androidx.appcompat:appcompat:1.7.0'; implementation 'androidx.activity:activity:1.10.1'; implementation 'androidx.webkit:webkit:1.12.1'; implementation 'com.google.android.material:material:1.12.0' }
